@@ -332,7 +332,7 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    /** Переместить фото в системную корзину galerie. Если не получается — копирует в папку "Разgreбатор на удаление" и удаляет оригинал. */
+    /** Переместить фото из галереи (корзина, иначе в папку "Разgreбатор на удаление" с удалением оригинала) */
     private fun movePhotoToTrash(item: PhotoItem) {
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
 
@@ -355,23 +355,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 2. Fallback: копируем в папку "Разgreбатор на удаление" и удаляем оригинал
-        try {
-            copyPhotoToDeletionFolder(item)
-        } catch (e: Exception) {
-            Log.e("Razgrebator", "Deletion folder copy failed for id ${item.id}: ${e.message}")
-            Toast.makeText(this, "Не удалось переместить в корзину", Toast.LENGTH_SHORT).show()
-            goNext()
-        }
+        // 2. Fallback: перемещаем в папку "Разgreбатор на удаление" и удаляем оригинал
+        movePhotoToDeletionFolder(item)
     }
 
-    /** Скопировать фото в папку galerie "/Разgreбатор на удаление" и удалить оригинал */
-    private fun copyPhotoToDeletionFolder(item: PhotoItem) {
+    /** Скопировать в папку "Разgreбатор на удаление" и удалить оригинал из galerie */
+    private fun movePhotoToDeletionFolder(item: PhotoItem) {
         val sourceUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
 
         thread {
             var input: InputStream? = null
             var output: OutputStream? = null
+            var copySucceeded = false
             try {
                 input = contentResolver.openInputStream(sourceUri) ?: run {
                     Handler(Looper.getMainLooper()).post {
@@ -408,17 +403,36 @@ class MainActivity : AppCompatActivity() {
                 output.flush()
                 val releaseValues = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
                 contentResolver.update(newUri, releaseValues, null, null)
+                copySucceeded = true
+                Log.d("Razgrebator", "Copy to deletion folder succeeded: ${item.name}")
 
-                // Удаляем оригинал после успешного копирования
+                // Удаляем оригинал из galerie
+                var deleted = false
                 try {
                     val deleteRows = contentResolver.delete(sourceUri, null, null)
                     Log.d("Razgrebator", "Original delete rows: $deleteRows for id ${item.id}")
+                    deleted = deleteRows > 0
                 } catch (e: Exception) {
                     Log.w("Razgrebator", "Original delete failed for id ${item.id}: ${e.message}")
                 }
 
+                // Если MediaStore delete не сработал, пробуем ещё раз через sourceUri
+                if (!deleted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    try {
+                        val del2 = contentResolver.delete(sourceUri, null, null)
+                        Log.d("Razgrebator", "Second delete attempt rows: $del2 for id ${item.id}")
+                        if (del2 > 0) deleted = true
+                    } catch (e: Exception) {
+                        Log.w("Razgrebator", "Second delete attempt failed: ${e.message}")
+                    }
+                }
+
                 Handler(Looper.getMainLooper()).post {
-                    Toast.makeText(this@MainActivity, "Перемещено в папку \"$FOLDER_DELETE_NAME\"", Toast.LENGTH_SHORT).show()
+                    if (deleted) {
+                        Toast.makeText(this@MainActivity, "Перемещено в папку \"$FOLDER_DELETE_NAME\"", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@MainActivity, "Скопировано в \"$FOLDER_DELETE_NAME\", оригинал не удалён", Toast.LENGTH_LONG).show()
+                    }
                     goNext()
                 }
             } catch (e: Exception) {
