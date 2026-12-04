@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="21.6" android:translateY="21.6" android:scaleX="2.2" android:scaleY="2.2">
+        <!-- Фон круга -->
+        <path
+            android:fillColor="#6200EE"
+            android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z" />
+        <!-- Кольцо камеры -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,5c-3.86,0 -7,3.14 -7,7s3.14,7 7,7 7,-3.14 7,-7 -3.14,-7 -7,-7z" />
+        <!-- Объектив -->
+        <path
+            android:fillColor="#6200EE"
+            android:pathData="M12,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5z" />
+        <!-- Стрелка свайпа -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M14,12l-2,2l-2,-2" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,14l0,-4" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,10l2,-2l-2,-2" />
+    </group>
+</vector>

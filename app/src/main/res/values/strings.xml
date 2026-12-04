@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Разгребатор</string>
+    <string name="no_photos">Фото не найдено</string>
+    <string name="trash_title">Удалить фото?</string>
+    <string name="trash_message">Фото будет перемещено в корзину галереи</string>
+    <string name="copy_title">Копировать в Разгребатор?</string>
+    <string name="copy_message">Фото будет скопировано в папку galerie \"Разгребатор\"</string>
+    <string name="btn_keep">Оставить</string>
+    <string name="btn_delete">В корзину</string>
+    <string name="btn_copy">Скопировать</string>
+    <string name="btn_cancel">Отмена</string>
+    <string name="perm_rationale">Нужен доступ к фото, чтобы показывать их в приложении</string>
+    <string name="settings">Настройки</string>
+    <string name="photos_loaded">Загружено фото: %d</string>
+    <string name="photos_remaining">Осталось: %d</string>
+</resources>

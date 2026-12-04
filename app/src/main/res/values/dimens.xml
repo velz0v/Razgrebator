@@ -1,0 +1,8 @@
+<resources>
+    <dimen name="card_width">340dp</dimen>
+    <dimen name="card_height">560dp</dimen>
+    <dimen name="card_corner_radius">28dp</dimen>
+    <dimen name="text_size_large">24sp</dimen>
+    <dimen name="text_size_medium">18sp</dimen>
+    <dimen name="text_size_small">14sp</dimen>
+</resources>
