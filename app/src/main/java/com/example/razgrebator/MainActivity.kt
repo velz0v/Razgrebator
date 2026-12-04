@@ -334,27 +334,43 @@ class MainActivity : AppCompatActivity() {
     /** Переместить фото в системную корзину galerie (не удалять безвозвратно) */
     private fun movePhotoToTrash(item: PhotoItem) {
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
-        val values = ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 1) }
 
         try {
-            val rowsUpdated = contentResolver.update(uri, values, null, null)
-            Log.d("Razgrebator", "Trash update rows: $rowsUpdated for id ${item.id}")
-            if (rowsUpdated > 0) {
-                Log.d("Razgrebator", "Photo trashed: ${item.name}")
-                Toast.makeText(this, "Перемещено в корзину galerie", Toast.LENGTH_SHORT).show()
-            } else {
-                // Если update не сработал, пробуем удалить через DocumentFile / альтернативный путь
-                Log.w("Razgrebator", "IS_TRASHED update returned 0, trying delete fallback")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Android 10+: перемещаем в корзину через IS_TRASHED
+                val values = ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 1) }
+                try {
+                    val rowsUpdated = contentResolver.update(uri, values, null, null)
+                    Log.d("Razgrebator", "IS_TRASHED update rows: $rowsUpdated for id ${item.id}")
+                    if (rowsUpdated > 0) {
+                        Log.d("Razgrebator", "Photo moved to trash: ${item.name}")
+                        Toast.makeText(this, "Перемещено в корзину galerie", Toast.LENGTH_SHORT).show()
+                        goNext()
+                        return
+                    } else {
+                        Log.w("Razgrebator", "IS_TRASHED update returned 0 for id ${item.id}")
+                    }
+                } catch (e: Exception) {
+                    Log.w("Razgrebator", "IS_TRASHED update failed for id ${item.id}: ${e.message}")
+                }
+            }
+
+            // Fallback: обычное удаление через MediaStore (для старых Android или если IS_TRASHED не сработал)
+            try {
                 val deleteRows = contentResolver.delete(uri, null, null)
-                Log.d("Razgrebator", "Delete fallback rows: $deleteRows")
+                Log.d("Razgrebator", "Delete fallback rows: $deleteRows for id ${item.id}")
                 if (deleteRows > 0) {
                     Toast.makeText(this, "Удалено из galerie", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Не удалось переместить в корзину", Toast.LENGTH_SHORT).show()
                 }
+            } catch (e: Exception) {
+                Log.e("Razgrebator", "Delete fallback failed for id ${item.id}: ${e.message}")
+                Toast.makeText(this, "Не удалось переместить в корзину", Toast.LENGTH_SHORT).show()
             }
+
         } catch (e: Exception) {
-            Log.e("Razgrebator", "Trash error", e)
+            Log.e("Razgrebator", "Trash error for id ${item.id}: ${e.message}")
             Toast.makeText(this, "Ошибка корзины: ${e.message}", Toast.LENGTH_SHORT).show()
         }
 
