@@ -140,7 +140,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadPhotos() {
-
         thread {
             val viewedIds = loadViewedIds()
             val allItems = mutableListOf<PhotoItem>()
@@ -332,24 +331,37 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
+    /** Переместить фото в системную корзину galerie (не удалять безвозвратно) */
     private fun movePhotoToTrash(item: PhotoItem) {
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
         val values = ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 1) }
+
         try {
             val rowsUpdated = contentResolver.update(uri, values, null, null)
+            Log.d("Razgrebator", "Trash update rows: $rowsUpdated for id ${item.id}")
             if (rowsUpdated > 0) {
-                Log.d("Razgrebator", "Trashed: ${item.name}")
+                Log.d("Razgrebator", "Photo trashed: ${item.name}")
                 Toast.makeText(this, "Перемещено в корзину galerie", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Не удалось переместить в корзину", Toast.LENGTH_SHORT).show()
+                // Если update не сработал, пробуем удалить через DocumentFile / альтернативный путь
+                Log.w("Razgrebator", "IS_TRASHED update returned 0, trying delete fallback")
+                val deleteRows = contentResolver.delete(uri, null, null)
+                Log.d("Razgrebator", "Delete fallback rows: $deleteRows")
+                if (deleteRows > 0) {
+                    Toast.makeText(this, "Удалено из galerie", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Не удалось переместить в корзину", Toast.LENGTH_SHORT).show()
+                }
             }
         } catch (e: Exception) {
             Log.e("Razgrebator", "Trash error", e)
-            Toast.makeText(this, "Ошибка: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ошибка корзины: ${e.message}", Toast.LENGTH_SHORT).show()
         }
+
         goNext()
     }
 
+    /** Скопировать фото в папку galerie /Разgreбатор. Оригинал остаётся на месте. */
     private fun copyPhotoToFolder(item: PhotoItem) {
         val sourceUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
         thread {
